@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Header from "./Header";
 
 type FruitId = "banana" | "strawberry" | "kiwi" | "blueberry";
@@ -9,6 +9,8 @@ type Fruit = {
   bg: string; // page background (Primary* token)
   circle: string; // big backdrop circle (Secondary* token)
   bar: string; // active underline colour
+  tagline: string;
+  notes: string[];
   bowl: string;
   angle: number; // wheel rotation that brings this bowl into the hero slot
   slot: { left: number; top: number; width: number; height: number }; // bowl position on the wheel
@@ -23,6 +25,8 @@ const WHEEL_CENTER = { x: 1364, y: 1091 };
 const fruits: Fruit[] = [
   {
     id: "banana",
+    tagline: "Creamy, golden & naturally sweet",
+    notes: ["Potassium", "Energy", "Creamy"],
     name: "Banana",
     bg: "bg-PrimaryY",
     circle: "bg-SecondaryY",
@@ -34,6 +38,8 @@ const fruits: Fruit[] = [
   },
   {
     id: "strawberry",
+    tagline: "Bright, berry-kissed & bursting",
+    notes: ["Vitamin C", "Antioxidants", "Fresh"],
     name: "Strawberry",
     bg: "bg-PrimaryP",
     circle: "bg-SecondaryP",
@@ -45,6 +51,8 @@ const fruits: Fruit[] = [
   },
   {
     id: "kiwi",
+    tagline: "Zesty, green & full of zing",
+    notes: ["Fibre", "Vitamin K", "Tangy"],
     name: "Kiwi",
     bg: "bg-PrimaryG",
     circle: "bg-SecondaryG",
@@ -56,6 +64,8 @@ const fruits: Fruit[] = [
   },
   {
     id: "blueberry",
+    tagline: "Deep, purple & brain-boosting",
+    notes: ["Antioxidants", "Low GI", "Rich"],
     name: "Blueberry",
     bg: "bg-PrimaryDp",
     circle: "bg-SecondaryDp",
@@ -90,13 +100,38 @@ export default function FruitDisplay() {
   const [rotation, setRotation] = useState(fruits[0].angle);
   const scale = useStageScale();
 
-  const select = (fruit: Fruit) => {
-    if (fruit.id === active.id) return;
-    setRotation((r) => nearestAngle(r, fruit.angle));
-    setActive(fruit);
-  };
-
+  const [paused, setPaused] = useState(false);
   const activeIndex = fruits.findIndex((f) => f.id === active.id);
+
+  const select = useCallback((fruit: Fruit) => {
+    setActive((current) => {
+      if (fruit.id === current.id) return current;
+      setRotation((r) => nearestAngle(r, fruit.angle));
+      return fruit;
+    });
+  }, []);
+
+  const step = useCallback(
+    (dir: 1 | -1) => select(fruits[(activeIndex + dir + fruits.length) % fruits.length]),
+    [activeIndex, select]
+  );
+
+  // Auto-rotate every 5s unless the user is hovering the controls.
+  useEffect(() => {
+    if (paused) return;
+    const t = window.setTimeout(() => step(1), 5000);
+    return () => window.clearTimeout(t);
+  }, [paused, step]);
+
+  // Arrow keys move between bowls.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
 
   return (
     <div
@@ -139,14 +174,29 @@ export default function FruitDisplay() {
             src={fruit.decor.src}
             alt=""
             aria-hidden
-            className={`absolute pointer-events-none transition-all duration-700 ${
-              fruit.id === active.id ? "opacity-100 translate-y-0" : "opacity-0 translate-y-16"
+            className={`absolute pointer-events-none transition-opacity duration-700 ${
+              fruit.id === active.id ? "opacity-100 animate-float" : "opacity-0"
             }`}
             style={{ left: fruit.decor.left, top: fruit.decor.top, width: fruit.decor.width }}
           />
         ))}
 
-        <Header />
+        <Header accent={active.circle} cta={`Order ${active.name} Bowl`} />
+
+        <div
+          key={active.id}
+          className="absolute left-[122px] top-[230px] flex items-center gap-3 font-satoshi text-[18px] text-black animate-rise"
+        >
+          <span className={`${active.circle} px-4 py-1 rounded-full font-medium`}>
+            0{activeIndex + 1} | {active.name}
+          </span>
+          <span className="opacity-70">{active.tagline}</span>
+          {active.notes.map((note) => (
+            <span key={note} className="px-3 py-1 rounded-full border border-black/20 text-[15px] text-black/70">
+              {note}
+            </span>
+          ))}
+        </div>
 
         <div className="absolute left-[122px] top-[299px] text-black">
           <h1
@@ -163,7 +213,11 @@ export default function FruitDisplay() {
           </p>
         </div>
 
-        <div className="absolute left-[122px] top-[651px] flex gap-[30px]">
+        <div
+          className="absolute left-[122px] top-[651px] flex gap-[30px]"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
           {fruits.map((fruit) => (
             <button
               key={fruit.id}
@@ -181,6 +235,7 @@ export default function FruitDisplay() {
           className={`${active.bar} absolute top-[762px] h-[5px] w-[107px] transition-all duration-500`}
           style={{ left: 115 + activeIndex * 122.59 }}
         />
+
       </div>
     </div>
   );

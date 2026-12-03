@@ -10,6 +10,20 @@ module.exports = {
         bricolage: ["'Bricolage Grotesque'", "sans-serif"],
         satoshi: ["Satoshi", "sans-serif"],
       },
+      keyframes: {
+        float: {
+          "0%, 100%": { transform: "translateY(0) rotate(0deg)" },
+          "50%": { transform: "translateY(-14px) rotate(-2deg)" },
+        },
+        rise: {
+          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+      },
+      animation: {
+        float: "float 5s ease-in-out infinite",
+        rise: "rise 0.5s ease-out both",
+      },
       colors: {
         PrimaryY: "#FFF7CF",
         SecondaryY: "#F5DE6E",
