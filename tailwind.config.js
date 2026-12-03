@@ -7,6 +7,8 @@ module.exports = {
         rubik: ["Rubik", "sans-serif"],
         inter: ["Inter", "sans-serif"],
         arima: ["Arima", "system-ui"],
+        bricolage: ["'Bricolage Grotesque'", "sans-serif"],
+        satoshi: ["Satoshi", "sans-serif"],
       },
       colors: {
         PrimaryY: "#FFF7CF",
